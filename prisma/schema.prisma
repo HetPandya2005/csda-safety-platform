@@ -1,0 +1,68 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Vehicle {
+  id          String   @id @default(cuid())
+  plateNumber String   @unique
+  safetyScore Float    @default(50.0)
+  safetyLevel SafetyLevel @default(YELLOW)
+  reportCount Int      @default(0)
+  reports     Report[]
+  updatedAt   DateTime @updatedAt
+  
+  @@index([plateNumber])
+}
+
+model Report {
+  id          String   @id @default(cuid())
+  vehicleId   String
+  vehicle     Vehicle  @relation(fields: [vehicleId], references: [id])
+  severity    Severity
+  category    Category
+  description String
+  location    String?
+  deviceHash  String
+  createdAt   DateTime @default(now())
+  
+  @@index([vehicleId])
+  @@index([deviceHash])
+  @@index([createdAt])
+}
+
+model AnonymousDevice {
+  hash         String   @id
+  trustScore   Float    @default(1.0)
+  lastReportAt DateTime?
+  reportsCount Int      @default(0)
+}
+
+enum SafetyLevel {
+  GREEN
+  YELLOW
+  RED
+}
+
+enum Severity {
+  LOW
+  MEDIUM
+  HIGH
+}
+
+enum Category {
+  MISBEHAVIOR
+  UNSAFE_DRIVING
+  HARASSMENT
+  OVERCHARGING
+  OTHER
+}
