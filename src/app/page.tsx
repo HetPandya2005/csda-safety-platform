@@ -1,91 +1,297 @@
-import Link from "next/link";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { ShieldCheck, Lock, Activity, Search } from "lucide-react";
+"use client";
+
+import { useState, useEffect } from "react";
+import { useSearchParams } from "next/navigation";
+
+interface Report {
+  id: string;
+  severity: string;
+  category: string;
+  description?: string;
+  createdAt: string;
+
+}
+
+interface Vehicle {
+  id: string;
+  plateNumber: string;
+  riskScore: number;
+  safetyLevel: "GREEN" | "YELLOW" | "RED";
+  reportCount: number;
+  reports: Report[];
+}
 
 export default function Home() {
+  const [plate, setPlate] = useState("");
+  const [vehicle, setVehicle] = useState<Vehicle | null>(null);
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [displayScore, setDisplayScore] = useState(0);
+
+  const searchParams = useSearchParams();
+
+  /* Safety Tips */
+
+  const safetyTips = [
+    "Share your ride details with a trusted contact.",
+    "Note the vehicle number before starting the ride.",
+    "Keep your personal belongings within sight.",
+    "Avoid sharing personal information with drivers.",
+    "Trust your instincts if something feels unsafe.",
+    "Sit where you feel most comfortable during the ride.",
+    "Keep emergency contacts easily accessible.",
+  ];
+
+  const [currentTipIndex, setCurrentTipIndex] = useState(0);
+  const [tipVisible, setTipVisible] = useState(true);
+
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setTipVisible(false);
+
+      setTimeout(() => {
+        setCurrentTipIndex((prev) =>
+          prev === safetyTips.length - 1 ? 0 : prev + 1
+        );
+        setTipVisible(true);
+      }, 400);
+    }, 5000);
+
+    return () => clearInterval(interval);
+  }, []);
+
+  /* Search Logic */
+
+  const handleSearch = async (customPlate?: string) => {
+    const searchPlate = customPlate ?? plate;
+
+    if (!searchPlate || searchPlate.trim() === "") return;
+
+    try {
+      setLoading(true);
+      setError("");
+      setVehicle(null);
+
+      const res = await fetch(`/api/vehicle/${searchPlate}`);
+      const data = await res.json();
+
+      if (!res.ok) {
+        throw new Error(data?.error || "Vehicle not found");
+      }
+
+      setVehicle(data);
+    } catch (err: any) {
+      setError(err.message || "Something went wrong");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  /* Auto search if redirected with plate */
+
+  useEffect(() => {
+    const plateFromUrl = searchParams.get("plate");
+
+    if (typeof plateFromUrl === "string" && plateFromUrl.length > 0) {
+      setPlate(plateFromUrl);
+      handleSearch(plateFromUrl);
+    }
+  }, [searchParams]);
+
+  /* Risk score animation */
+
+  useEffect(() => {
+    if (!vehicle) return;
+
+    let start = 0;
+    const end = vehicle.riskScore;
+    const duration = 500;
+    const increment = end / (duration / 16);
+
+    const counter = setInterval(() => {
+      start += increment;
+
+      if (start >= end) {
+        setDisplayScore(end);
+        clearInterval(counter);
+      } else {
+        setDisplayScore(Math.floor(start));
+      }
+    }, 16);
+
+    return () => clearInterval(counter);
+  }, [vehicle]);
+
+  const getBadgeColor = (level: string) => {
+    if (level === "GREEN") return "bg-green-600";
+    if (level === "YELLOW") return "bg-yellow-500 text-black";
+    return "bg-red-600";
+  };
+
+  const getSeverityColor = (severity: string) => {
+    if (severity === "HIGH") return "bg-red-600";
+    if (severity === "MEDIUM") return "bg-yellow-500 text-black";
+    return "bg-green-600";
+  };
+
   return (
-    <div className="flex flex-col min-h-[calc(100vh-4rem)]">
-      {/* Hero Section */}
-      <section className="flex-1 flex flex-col items-center justify-center space-y-10 py-24 px-4 text-center bg-gradient-to-b from-background to-muted/20">
-        <div className="space-y-4 max-w-3xl">
-          <h1 className="text-4xl font-extrabold tracking-tight sm:text-5xl md:text-6xl">
-            Smarter Travel with <span className="text-primary">Safety Intelligence</span>
+    <main className="min-h-screen bg-gradient-to-br from-slate-950 via-gray-900 to-black text-white flex items-center justify-center px-6 py-20">
+      <div className="w-full max-w-3xl space-y-12">
+
+        {/* Header */}
+
+        <div className="text-center space-y-3">
+          <h1 className="text-5xl font-bold tracking-tight">
+            Vehicle Safety Lookup
           </h1>
-          <p className="mx-auto max-w-[700px] text-gray-500 md:text-xl dark:text-gray-400">
-            Check vehicle safety scores instantly. Report incidents anonymously.
-            Build a safer community for everyone.
+          <p className="text-gray-400">
+            Check public safety intelligence for any vehicle number plate.
           </p>
         </div>
 
-        <div className="mx-auto w-full max-w-sm space-y-2">
-          <form className="flex space-x-2" action="/search">
-            <Input
-              className="flex-1"
-              placeholder="Enter Vehicle Number (e.g. MH01AB1234)"
-              type="text"
-              name="q"
-            />
-            <Button type="submit">
-              <Search className="mr-2 h-4 w-4" />
-              Search
-            </Button>
-          </form>
-          <p className="text-xs text-muted-foreground">
-            Try searching for a taxi or auto-rickshaw number.
-          </p>
-        </div>
-      </section>
+        {/* Search Form */}
 
-      {/* Features Section */}
-      <section className="container py-24 space-y-12">
-        <div className="grid gap-8 md:grid-cols-3">
-          <div className="flex flex-col items-center space-y-4 text-center p-6 rounded-lg border bg-card text-card-foreground shadow-sm"> // Added card styling
-            <div className="p-3 rounded-full bg-primary/10 text-primary">
-              <Lock className="h-8 w-8" />
-            </div>
-            <h3 className="text-xl font-bold">Anonymous Reporting</h3>
-            <p className="text-muted-foreground">
-              Submit reports without revealing your identity. We use advanced fingerprinting to ensure authenticity while protecting privacy.
-            </p>
-          </div>
-          <div className="flex flex-col items-center space-y-4 text-center p-6 rounded-lg border bg-card text-card-foreground shadow-sm">
-            <div className="p-3 rounded-full bg-primary/10 text-primary">
-              <Activity className="h-8 w-8" />
-            </div>
-            <h3 className="text-xl font-bold">Real-time Scores</h3>
-            <p className="text-muted-foreground">
-              Safety scores are updated instantly based on community reports. know before you go.
-            </p>
-          </div>
-          <div className="flex flex-col items-center space-y-4 text-center p-6 rounded-lg border bg-card text-card-foreground shadow-sm">
-            <div className="p-3 rounded-full bg-primary/10 text-primary">
-              <ShieldCheck className="h-8 w-8" />
-            </div>
-            <h3 className="text-xl font-bold">Community Driven</h3>
-            <p className="text-muted-foreground">
-              Built by the community, for the community. Your contributions help make roads safer for everyone.
-            </p>
-          </div>
-        </div>
-      </section>
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            handleSearch();
+          }}
+          className="flex gap-3"
+        >
+          <input
+            value={plate}
+            onChange={(e) => setPlate(e.target.value)}
+            placeholder="Enter Vehicle Number (e.g. GJ01AB1234)"
+            className="flex-1 px-4 py-3 rounded-lg bg-white text-black focus:outline-none focus:ring-2 focus:ring-red-500"
+          />
 
-      {/* CTA Section */}
-      <section className="py-24 bg-muted/50">
-        <div className="container flex flex-col items-center justify-center space-y-4 text-center">
-          <h2 className="text-3xl font-bold tracking-tighter md:text-4xl">
-            Witnessed an incident?
-          </h2>
-          <p className="text-muted-foreground md:text-xl">
-            Help others by reporting unsafe behavior, harassment, or traffic violations.
-          </p>
-          <Link href="/report">
-            <Button size="lg" variant="destructive">
-              Report Now
-            </Button>
-          </Link>
+          <button
+            disabled={loading}
+            className="min-w-[120px] px-6 py-3 rounded-lg font-semibold bg-green-600 hover:bg-red-700 transition flex items-center justify-center"
+          >
+            {loading ? (
+              <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+            ) : (
+              "Search"
+            )}
+          </button>
+        </form>
+
+        {/* Safety Tip */}
+
+        <div
+          className={`bg-blue-900/30 border border-blue-700 p-3 rounded-lg text-center transition-opacity duration-400 ${tipVisible ? "opacity-100" : "opacity-0"
+            }`}
+        >
+          💡 Safety Tip: {safetyTips[currentTipIndex]}
         </div>
-      </section>
-    </div>
+
+        {/* Error */}
+
+        {error && (
+          <div className="bg-red-900/40 border border-red-700 p-3 rounded-lg text-center">
+            {error}
+          </div>
+        )}
+
+        {/* Vehicle Result */}
+
+        {vehicle && (
+          <div className="bg-gradient-to-br from-gray-900 to-gray-800 p-8 rounded-2xl shadow-2xl space-y-6">
+
+            <div className="flex justify-between items-center">
+              <h2 className="text-2xl font-bold tracking-wide">
+                {vehicle.plateNumber}
+              </h2>
+
+              <span
+                className={`px-4 py-1 rounded-full text-sm font-bold ${getBadgeColor(vehicle.safetyLevel)}`}
+              >
+                {vehicle.safetyLevel}
+              </span>
+            </div>
+
+            {/* Risk Score */}
+
+            <div className="space-y-2">
+              <p className="text-gray-400 text-sm">Risk Score</p>
+
+              <div className="flex items-center gap-4">
+                <span className="text-6xl font-extrabold">
+                  {displayScore}
+                </span>
+
+                <div className="flex-1 h-3 bg-gray-700 rounded-full overflow-hidden">
+                  <div
+                    className={`h-full transition-all duration-700 ${vehicle.safetyLevel === "GREEN"
+                      ? "bg-green-500"
+                      : vehicle.safetyLevel === "YELLOW"
+                        ? "bg-yellow-500"
+                        : "bg-red-500"
+                      }`}
+                    style={{
+                      width: `${Math.min(vehicle.riskScore, 100)}%`,
+                    }}
+                  />
+                </div>
+              </div>
+            </div>
+
+            <p className="text-gray-400">
+              Total Reports: {vehicle.reports.length}
+            </p>
+
+            {/* Reports */}
+
+            <div>
+              <h3 className="text-lg font-semibold mb-4">
+                Recent Reports
+              </h3>
+
+              {vehicle.reports.length === 0 && (
+                <p className="text-gray-500">
+                  No reports available for this vehicle.
+                </p>
+              )}
+
+              <div className="space-y-4">
+                {vehicle.reports.map((report) => (
+                  <div
+                    key={report.id}
+                    className="bg-gray-900/70 border border-gray-700 p-4 rounded-xl hover:border-gray-500 transition"
+                  >
+                    <div className="flex justify-between items-center">
+                      <span className="font-semibold text-sm tracking-wide">
+                        {report.category.replaceAll("_", " ")}
+                      </span>
+
+                      <span
+                        className={`px-3 py-1 rounded-full text-xs font-bold ${getSeverityColor(
+                          report.severity
+                        )}`}
+                      >
+                        {report.severity}
+                      </span>
+                    </div>
+
+                    {report.description && (
+                      <p className="text-gray-300 text-sm">
+                        {report.description}
+                      </p>
+                    )}
+
+                    <p className="text-xs text-gray-500">
+                      {new Date(report.createdAt).toLocaleString()}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+          </div>
+        )}
+
+      </div>
+    </main>
   );
 }

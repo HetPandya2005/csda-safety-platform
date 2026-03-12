@@ -1,31 +1,51 @@
+"use client";
+
 import Link from "next/link";
-import { Button } from "@/components/ui/button";
-import { ShieldAlert } from "lucide-react";
 
 export function Header() {
     return (
-        <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
-            <div className="container flex h-16 items-center justify-between">
-                <div className="flex items-center gap-2">
-                    <Link href="/" className="flex items-center gap-2 font-bold text-xl tracking-tight">
-                        <ShieldAlert className="h-6 w-6 text-primary" />
-                        <span>SafetyIntel</span>
+        <header className="bg-white text-black px-6 py-4 shadow-sm">
+
+            <div className="flex items-center justify-between">
+
+                {/* Left Side */}
+                <div className="flex items-center gap-8">
+
+                    {/* Logo */}
+                    <Link
+                        href="/"
+                        className="flex items-center gap-2 font-bold text-lg hover:opacity-80 transition"
+                    >
+                        🛡 SafetyIntel
                     </Link>
+
+                    <Link href="/about" className="hover:text-red-500">
+                        About Us
+                    </Link>
+
                 </div>
 
-                <nav className="flex items-center gap-4">
-                    <Link href="/search">
-                        <Button variant="ghost" size="sm">
-                            Search Vehicle
-                        </Button>
+                {/* Right Side */}
+                <div className="flex items-center gap-6">
+
+                    <Link
+                        href="/"
+                        className="text-sm font-medium hover:underline"
+                    >
+                        Search Vehicle
                     </Link>
-                    <Link href="/report">
-                        <Button size="sm" className="bg-destructive hover:bg-destructive/90 text-destructive-foreground">
-                            Report Incident
-                        </Button>
+
+                    <Link
+                        href="/report"
+                        className="bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-md font-semibold transition"
+                    >
+                        Report Incident
                     </Link>
-                </nav>
+
+                </div>
+
             </div>
+
         </header>
     );
 }

@@ -10,41 +10,41 @@ generator client {
 
 datasource db {
   provider = "postgresql"
+  url      = env("DATABASE_URL")
 }
 
 model Vehicle {
-  id          String   @id @default(cuid())
-  plateNumber String   @unique
-  safetyScore Float    @default(50.0)
-  safetyLevel SafetyLevel @default(YELLOW)
-  reportCount Int      @default(0)
+  id          String      @id @default(cuid())
+  plateNumber String      @unique
+  riskScore   Float       @default(0.0)
+  safetyLevel SafetyLevel @default(GREEN)
+  reportCount Int         @default(0)
   reports     Report[]
-  updatedAt   DateTime @updatedAt
-  
+  updatedAt   DateTime    @updatedAt
+
   @@index([plateNumber])
 }
 
 model Report {
-  id          String   @id @default(cuid())
-  vehicleId   String
-  vehicle     Vehicle  @relation(fields: [vehicleId], references: [id])
-  severity    Severity
-  category    Category
-  description String
-  location    String?
-  deviceHash  String
-  createdAt   DateTime @default(now())
-  
+  id                String         @id @default(cuid())
+  vehicleId         String
+  vehicle           Vehicle        @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+  severity          Severity
+  category          ReportCategory
+  description       String?        @db.VarChar(300)
+  deviceFingerprint String
+  createdAt         DateTime       @default(now())
+
   @@index([vehicleId])
-  @@index([deviceHash])
+  @@index([deviceFingerprint])
   @@index([createdAt])
 }
 
 model AnonymousDevice {
-  hash         String   @id
-  trustScore   Float    @default(1.0)
+  hash         String    @id
+  trustScore   Float     @default(1.0)
   lastReportAt DateTime?
-  reportsCount Int      @default(0)
+  reportsCount Int       @default(0)
 }
 
 enum SafetyLevel {
@@ -59,10 +59,12 @@ enum Severity {
   HIGH
 }
 
-enum Category {
-  MISBEHAVIOR
+enum ReportCategory {
   UNSAFE_DRIVING
-  HARASSMENT
+  ROADRAGE
+  DRUNKDRIVING
+  OVERSPEEDING
+  MISBEHAVIOR
   OVERCHARGING
   OTHER
 }
